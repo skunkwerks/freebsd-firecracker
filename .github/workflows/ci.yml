@@ -508,59 +508,10 @@ jobs:
     runs-on: ubuntu-24.04
 
     steps:
-      - name: Download firecracker artifact
+      - name: Download all artifacts
         uses: actions/download-artifact@v7
         with:
-          name: firecracker
-          path: firecracker
-      
-      - name: Download kernel artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: freebsd-kern.bin
-          path: freebsd-kern.bin
-
-      - name: Download rootfs artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: freebsd-rootfs.bin.xz
-          path: freebsd-rootfs.bin.xz
-
-      - name: Download pkg-tiny kernel artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: freebsd-kern-pkg-tiny.bin
-          path: freebsd-kern-pkg-tiny.bin
-
-      - name: Download pkg-tiny rootfs artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: freebsd-rootfs-pkg-tiny.bin.xz
-          path: freebsd-rootfs-pkg-tiny.bin.xz
-
-      - name: Download pkg-zfs kernel artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: freebsd-kern-pkg-zfs.bin
-          path: freebsd-kern-pkg-zfs.bin
-
-      - name: Download pkg-zfs rootfs artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: freebsd-rootfs-pkg-zfs.bin.xz
-          path: freebsd-rootfs-pkg-zfs.bin.xz
-
-      - name: Download SSH public key
-        uses: actions/download-artifact@v7
-        with:
-          name: freebsd.id_rsa.pub
-          path: freebsd.id_rsa.pub
-
-      - name: Download SSH private key
-        uses: actions/download-artifact@v7
-        with:
-          name: freebsd.id_rsa
-          path: freebsd.id_rsa
+          merge-multiple: true
 
       - uses: marvinpinto/action-automatic-releases@919008cf3f741b179569b7a6fb4d8860689ab7f0 # v1.1.1
         with:
@@ -573,11 +524,7 @@ jobs:
           prerelease: false
           files: |
             firecracker
-            freebsd-kern.bin
-            freebsd-rootfs.bin.xz
-            freebsd-kern-pkg-tiny.bin
-            freebsd-rootfs-pkg-tiny.bin.xz
-            freebsd-kern-pkg-zfs.bin
-            freebsd-rootfs-pkg-zfs.bin.xz
+            freebsd-kern*.bin
+            freebsd-rootfs*.bin.xz
             freebsd.id_rsa.pub
             freebsd.id_rsa
