@@ -335,13 +335,15 @@ jobs:
             pfctl -s nat
 
             podman info
-            image=ghcr.io/freebsd/freebsd-runtime:15.1
+            version=$(freebsd-version -u | cut -d- -f1)
+            image=ghcr.io/freebsd/freebsd-runtime:$version
             podman run --rm "$image" freebsd-version
             podman run --rm "$image" ping -c 3 -t 15 "$gateway"
 
             # Build the test environment image, without the ports packages
             # to keep it short, and compile something in it
-            podman build --build-arg PORTS=pkgconf -t fc-test-env -f Containerfile .
+            podman build --build-arg FREEBSD_RELEASE="$version" --build-arg PORTS=pkgconf \
+              -t fc-test-env -f Containerfile .
             podman run --rm --user ci fc-test-env /bin/sh -c \
               'echo "int main(void){return 0;}" > t.c && cc -o t t.c && ./t && kyua help > /dev/null'
             podman images
@@ -484,7 +486,7 @@ jobs:
             pfctl -f /etc/pf.conf
             pfctl -e
 
-            podman build -t "$image:$version" \
+            podman build -t "$image:$version" --build-arg FREEBSD_RELEASE="$version" \
               --label org.opencontainers.image.source=https://github.com/${{ github.repository }} \
               -f Containerfile .
             podman run --rm --user ci "$image:$version" /bin/sh -c \

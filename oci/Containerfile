@@ -7,8 +7,10 @@
 # plus kyua and atf for tests. Ports packages are on top. Pass PORTS to
 # change them, e.g. --build-arg PORTS="git-lite rust". They come from the
 # latest package set, not the quarterly one, also for packages installed
-# later in a running container.
-FROM ghcr.io/freebsd/freebsd-runtime:15.1
+# later in a running container. Pass FREEBSD_RELEASE to change the base
+# image, e.g. --build-arg FREEBSD_RELEASE=15.1.
+ARG FREEBSD_RELEASE=15.1
+FROM ghcr.io/freebsd/freebsd-runtime:${FREEBSD_RELEASE}
 ARG PORTS="git-lite cmake-core ninja pkgconf doas rust"
 ENV ASSUME_ALWAYS_YES=yes
 RUN mkdir -p /usr/local/etc/pkg/repos && \
