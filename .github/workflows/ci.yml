@@ -15,6 +15,8 @@ permissions:
 
 env:
   FIRECRACKER_VERSION: "1.18.0"
+  # Published under the plain names and with the version appended
+  FREEBSD_DEFAULT: "15.2"
 
 jobs:
   kernel:
@@ -518,8 +520,14 @@ jobs:
             rm -f ghcr.token
             podman push "$image:$version"
             if [ "${{ github.ref_type }}" = tag ]; then
-              podman tag "$image:$version" "$image:${{ github.ref_name }}${{ matrix.release }}"
-              podman push "$image:${{ github.ref_name }}${{ matrix.release }}"
+              tags="${{ github.ref_name }}-$version"
+              if [ "$version" = "${{ env.FREEBSD_DEFAULT }}" ]; then
+                tags="$tags ${{ github.ref_name }}"
+              fi
+              for t in $tags; do
+                podman tag "$image:$version" "$image:$t"
+                podman push "$image:$t"
+              done
             fi
 
   release:
@@ -533,6 +541,17 @@ jobs:
         uses: actions/download-artifact@v7
         with:
           merge-multiple: true
+
+      - name: Copy the default release files to versioned names
+        run: |
+          set -eu
+          for f in freebsd-kern*.bin freebsd-rootfs*.bin.xz; do
+            case "$f" in
+            *-[0-9]*.[0-9]*.bin*) continue ;;
+            esac
+            cp "$f" "${f%%.bin*}-${FREEBSD_DEFAULT}.bin${f#*.bin}"
+          done
+          ls -l freebsd-*
 
       - uses: marvinpinto/action-automatic-releases@919008cf3f741b179569b7a6fb4d8860689ab7f0 # v1.1.1
         with:
