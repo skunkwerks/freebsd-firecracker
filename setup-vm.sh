@@ -2,7 +2,7 @@
 
 set -e
 
-FREEBSD_VERSION="${FREEBSD_VERSION:-15.1-RELEASE}"
+FREEBSD_VERSION="${FREEBSD_VERSION:-15.2-RELEASE}"
 FREEBSD_SRC_TAG="release/${FREEBSD_VERSION%%-*}.0"
 
 # Scratch filesystem for the source tree and build output. The second virtio

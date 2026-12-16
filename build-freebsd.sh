@@ -2,7 +2,7 @@
 
 set -e
 
-FREEBSD_VERSION="${FREEBSD_VERSION:-15.1-RELEASE}"
+FREEBSD_VERSION="${FREEBSD_VERSION:-15.2-RELEASE}"
 
 cd /work
 
@@ -111,7 +111,7 @@ firecracker-freebsd-kern.bin:
 
 FCWDIR=	${.OBJDIR}/${TARGET}/firecracker-world
 FCROOTFSSZ?=	1g
-FREEBSD_VERSION?=	15.1-RELEASE
+FREEBSD_VERSION?=	15.2-RELEASE
 FREEBSD_DIST_URL?=	https://download.freebsd.org/releases/${TARGET}/${TARGET_ARCH:U${TARGET}}/${FREEBSD_VERSION}
 firecracker-freebsd-rootfs.bin:
 	mkdir -p ${FCWDIR}

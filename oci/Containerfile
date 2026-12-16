@@ -9,7 +9,7 @@
 # latest package set, not the quarterly one, also for packages installed
 # later in a running container. Pass FREEBSD_RELEASE to change the base
 # image, e.g. --build-arg FREEBSD_RELEASE=15.1.
-ARG FREEBSD_RELEASE=15.1
+ARG FREEBSD_RELEASE=15.2
 FROM ghcr.io/freebsd/freebsd-runtime:${FREEBSD_RELEASE}
 ARG PORTS="git-lite cmake-core ninja pkgconf doas rust"
 ENV ASSUME_ALWAYS_YES=yes

@@ -2,7 +2,7 @@
 
 set -e
 
-FREEBSD_VERSION="${FREEBSD_VERSION:-15.1-RELEASE}"
+FREEBSD_VERSION="${FREEBSD_VERSION:-15.2-RELEASE}"
 
 # The root file system of the image: "tiny" is UFS, with zfs as a module
 # like everything else. "zfs" is a pool, with zfs compiled into the kernel,
@@ -118,7 +118,7 @@ FCWDIR=	${.OBJDIR}/${TARGET}/firecracker-world
 FCMODDIR=	${FCWDIR}/boot/kernel
 FCROOTFSSZ?=	1g
 FCROOTFS?=	ufs
-FREEBSD_VERSION?=	15.1-RELEASE
+FREEBSD_VERSION?=	15.2-RELEASE
 # Userland comes from the FreeBSD base system packages (pkgbase). The repo
 # follows the release branch, so it includes security and errata patches.
 FCRELEASE=	${FREEBSD_VERSION:C/-.*//}

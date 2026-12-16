@@ -15,15 +15,16 @@ permissions:
 
 env:
   FIRECRACKER_VERSION: "1.18.0"
-  FREEBSD_VERSION: "15.1-RELEASE"
 
 jobs:
   kernel:
-    name: Build Kernel and Rootfs (${{ matrix.variant }})
+    name: Build Kernel and Rootfs (${{ matrix.freebsd }} ${{ matrix.variant }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
+        freebsd: ["15.2", "15.1"]
+        variant: [minimal, pkg-tiny, pkg-zfs]
         include:
           - variant: minimal
             script: build-freebsd.sh
@@ -36,6 +37,15 @@ jobs:
           - variant: pkg-zfs
             script: build-freebsd-pkg.sh zfs
             suffix: "-pkg-zfs"
+          # The default release is published without a version suffix
+          - freebsd: "15.2"
+            release: ""
+          - freebsd: "15.1"
+            release: "-15.1"
+    env:
+      FREEBSD_VERSION: "${{ matrix.freebsd }}-RELEASE"
+      KERN: "freebsd-kern${{ matrix.suffix }}${{ matrix.release }}.bin"
+      ROOTFS: "freebsd-rootfs${{ matrix.suffix }}${{ matrix.release }}.bin.xz"
 
     steps:
       - name: Checkout repository
@@ -157,8 +167,8 @@ jobs:
 
       - name: Copy kernel artifacts
         run: |
-          scp fbsd:/work/freebsd-kern.bin freebsd-kern${{ matrix.suffix }}.bin
-          scp fbsd:/work/freebsd-rootfs.bin.xz freebsd-rootfs${{ matrix.suffix }}.bin.xz
+          scp fbsd:/work/freebsd-kern.bin "${KERN}"
+          scp fbsd:/work/freebsd-rootfs.bin.xz "${ROOTFS}"
 
       - name: Serve built artifacts for the boot test
         run: |
@@ -167,7 +177,7 @@ jobs:
           cp "release-v${FIRECRACKER_VERSION}-x86_64/firecracker-v${FIRECRACKER_VERSION}-x86_64" firecracker
           nohup python3 -m http.server 8000 >/tmp/httpd.log 2>&1 &
           for i in $(seq 1 20); do
-            if curl -fsS "http://127.0.0.1:8000/freebsd-kern${{ matrix.suffix }}.bin" -o /dev/null; then break; fi
+            if curl -fsS "http://127.0.0.1:8000/${KERN}" -o /dev/null; then break; fi
             sleep 1
           done
 
@@ -175,8 +185,8 @@ jobs:
         if: matrix.variant == 'minimal'
         uses: acj/freebsd-firecracker-action@v0.13.1
         with:
-          kernel-url: http://127.0.0.1:8000/freebsd-kern.bin
-          rootfs-url: http://127.0.0.1:8000/freebsd-rootfs.bin.xz
+          kernel-url: http://127.0.0.1:8000/${{ env.KERN }}
+          rootfs-url: http://127.0.0.1:8000/${{ env.ROOTFS }}
           firecracker-url: http://127.0.0.1:8000/firecracker
           ssh-public-key-url: http://127.0.0.1:8000/freebsd.id_rsa.pub
           ssh-private-key-url: http://127.0.0.1:8000/freebsd.id_rsa
@@ -207,8 +217,8 @@ jobs:
         if: matrix.variant != 'minimal'
         uses: acj/freebsd-firecracker-action@v0.13.1
         with:
-          kernel-url: http://127.0.0.1:8000/freebsd-kern${{ matrix.suffix }}.bin
-          rootfs-url: http://127.0.0.1:8000/freebsd-rootfs${{ matrix.suffix }}.bin.xz
+          kernel-url: http://127.0.0.1:8000/${{ env.KERN }}
+          rootfs-url: http://127.0.0.1:8000/${{ env.ROOTFS }}
           firecracker-url: http://127.0.0.1:8000/firecracker
           ssh-public-key-url: http://127.0.0.1:8000/freebsd.id_rsa.pub
           ssh-private-key-url: http://127.0.0.1:8000/freebsd.id_rsa
@@ -354,21 +364,21 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: serial-console-${{ matrix.variant }}.log
+          name: serial-console-${{ matrix.variant }}-${{ matrix.freebsd }}.log
           path: serial.log
           if-no-files-found: ignore
 
       - name: Archive kernel artifact
         uses: actions/upload-artifact@v7
         with:
-          name: freebsd-kern${{ matrix.suffix }}.bin
-          path: freebsd-kern${{ matrix.suffix }}.bin
+          name: ${{ env.KERN }}
+          path: ${{ env.KERN }}
     
       - name: Archive rootfs artifact
         uses: actions/upload-artifact@v7
         with:
-          name: freebsd-rootfs${{ matrix.suffix }}.bin.xz
-          path: freebsd-rootfs${{ matrix.suffix }}.bin.xz
+          name: ${{ env.ROOTFS }}
+          path: ${{ env.ROOTFS }}
   
   firecracker:
     name: Vendor Firecracker binary
@@ -412,10 +422,21 @@ jobs:
   # ghcr.io/skunkwerks. A FreeBSD image has to be built on FreeBSD, so this
   # cannot run on the Linux runner itself.
   image:
-    name: Publish test environment image
+    name: Publish test environment image (${{ matrix.freebsd }})
     needs: [firecracker, kernel]
     if: github.repository_owner == 'skunkwerks'
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - freebsd: "15.2"
+            release: ""
+          - freebsd: "15.1"
+            release: "-15.1"
+    env:
+      KERN: "freebsd-kern-pkg-tiny${{ matrix.release }}.bin"
+      ROOTFS: "freebsd-rootfs-pkg-tiny${{ matrix.release }}.bin.xz"
     permissions:
       contents: read
       packages: write
@@ -435,19 +456,19 @@ jobs:
       - name: Download pkg-tiny kernel artifact
         uses: actions/download-artifact@v7
         with:
-          name: freebsd-kern-pkg-tiny.bin
+          name: ${{ env.KERN }}
 
       - name: Download pkg-tiny rootfs artifact
         uses: actions/download-artifact@v7
         with:
-          name: freebsd-rootfs-pkg-tiny.bin.xz
+          name: ${{ env.ROOTFS }}
 
       - name: Serve the artifacts for the VM action
         run: |
           set -eux
           nohup python3 -m http.server 8000 >/tmp/httpd.log 2>&1 &
           for i in $(seq 1 20); do
-            if curl -fsS http://127.0.0.1:8000/freebsd-kern-pkg-tiny.bin -o /dev/null; then break; fi
+            if curl -fsS "http://127.0.0.1:8000/${KERN}" -o /dev/null; then break; fi
             sleep 1
           done
 
@@ -456,8 +477,8 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          kernel-url: http://127.0.0.1:8000/freebsd-kern-pkg-tiny.bin
-          rootfs-url: http://127.0.0.1:8000/freebsd-rootfs-pkg-tiny.bin.xz
+          kernel-url: http://127.0.0.1:8000/${{ env.KERN }}
+          rootfs-url: http://127.0.0.1:8000/${{ env.ROOTFS }}
           firecracker-url: http://127.0.0.1:8000/firecracker
           ssh-public-key-url: http://127.0.0.1:8000/freebsd.id_rsa.pub
           ssh-private-key-url: http://127.0.0.1:8000/freebsd.id_rsa
@@ -497,8 +518,8 @@ jobs:
             rm -f ghcr.token
             podman push "$image:$version"
             if [ "${{ github.ref_type }}" = tag ]; then
-              podman tag "$image:$version" "$image:${{ github.ref_name }}"
-              podman push "$image:${{ github.ref_name }}"
+              podman tag "$image:$version" "$image:${{ github.ref_name }}${{ matrix.release }}"
+              podman push "$image:${{ github.ref_name }}${{ matrix.release }}"
             fi
 
   release:
