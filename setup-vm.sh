@@ -2,7 +2,8 @@
 
 set -e
 
-FREEBSD_SRC_TAG="release/15.1.0"
+FREEBSD_VERSION="${FREEBSD_VERSION:-15.1-RELEASE}"
+FREEBSD_SRC_TAG="release/${FREEBSD_VERSION%%-*}.0"
 
 # Scratch filesystem for the source tree and build output. The second virtio
 # disk is blank, so it needs a filesystem before we can use it.

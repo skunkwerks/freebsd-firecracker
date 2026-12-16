@@ -142,7 +142,7 @@ jobs:
           done
 
           scp setup-vm.sh build-freebsd.sh build-freebsd-pkg.sh prepare-rootfs.sh freebsd-tsc-init.patch freebsd-mptables.patch freebsd.id_rsa.pub fbsd:/root/
-          ssh fbsd /root/setup-vm.sh
+          ssh fbsd FREEBSD_VERSION="${FREEBSD_VERSION}" /root/setup-vm.sh
           ssh fbsd df -h
 
       - name: Build FreeBSD rootfs and kernel
