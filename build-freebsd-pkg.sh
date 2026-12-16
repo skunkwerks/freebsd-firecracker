@@ -2,6 +2,8 @@
 
 set -e
 
+FREEBSD_VERSION="${FREEBSD_VERSION:-15.1-RELEASE}"
+
 # The root file system of the image: "tiny" is UFS, with zfs as a module
 # like everything else. "zfs" is a pool, with zfs compiled into the kernel,
 # since there is no loader to load a module before root is mounted.

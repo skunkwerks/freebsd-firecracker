@@ -2,6 +2,8 @@
 
 set -e
 
+FREEBSD_VERSION="${FREEBSD_VERSION:-15.1-RELEASE}"
+
 cd /work
 
 cat <<END > /etc/src.conf
